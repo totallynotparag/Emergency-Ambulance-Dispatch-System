@@ -41,5 +41,31 @@ int main() {
         crow::json::wvalue out; out["id"]=sqlite3_last_insert_rowid(db);
         return crow::response(201,out);
     });
+    CROW_ROUTE(app,"/api/emergencies")([&](const crow::request& req){
+        if(!authorized(req)) return crow::response(401);
+        std::lock_guard<std::mutex> guard(lock);
+        sqlite3_stmt* s=nullptr;
+        if(sqlite3_prepare_v2(db,"SELECT id,location,priority,created_at FROM requests ORDER BY priority,id",-1,&s,nullptr)!=SQLITE_OK) return crow::response(500);
+        std::vector<crow::json::wvalue> rows;
+        int rc;
+        while((rc=sqlite3_step(s))==SQLITE_ROW){
+            crow::json::wvalue row;
+            row["id"]=sqlite3_column_int64(s,0);
+            row["location"]=sqlite3_column_int(s,1);
+            row["priority"]=sqlite3_column_int(s,2);
+            row["created_at"]=reinterpret_cast<const char*>(sqlite3_column_text(s,3));
+            rows.push_back(std::move(row));
+        }
+        sqlite3_finalize(s);
+        if(rc!=SQLITE_DONE) return crow::response(500);
+        crow::json::wvalue out; out["requests"]=std::move(rows);
+        return crow::response(out);
+    });
+    CROW_ROUTE(app,"/")([]{
+        std::ifstream file("server-ui.html");
+        if(!file) return crow::response(404);
+        std::ostringstream body; body<<file.rdbuf();
+        crow::response res(body.str()); res.set_header("Content-Type","text/html; charset=utf-8"); return res;
+    });
     app.port(8080).multithreaded().run(); sqlite3_close(db);
 }
