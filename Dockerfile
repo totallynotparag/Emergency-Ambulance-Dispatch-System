@@ -7,6 +7,7 @@ RUN cmake -S server -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -
 FROM ubuntu:24.04
 RUN apt-get update && apt-get install -y --no-install-recommends libsqlite3-0 && rm -rf /var/lib/apt/lists/* && useradd -m app
 COPY --from=build /src/build/dispatch_api /usr/local/bin/
+COPY server-ui.html /home/app/server-ui.html
 USER app
 WORKDIR /home/app
 EXPOSE 8080
