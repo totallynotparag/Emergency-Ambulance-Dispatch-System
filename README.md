@@ -1,3 +1,45 @@
+# Smart Emergency Ambulance Dispatch System
+
+An educational C++17 dispatch simulation with a standalone, responsive browser dashboard. **Not a real emergency dispatch or clinical triage system.**
+
+## Quick start
+
+- Browser: open `index.html` locally; no backend or login required. The browser and C++ simulations are independent implementations with separate in-memory state.
+- Console: `g++ -std=c++17 main.cpp -o ambulance_dispatch` then `./ambulance_dispatch`.
+- Build and test: `cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on-failure`.
+
+## Features
+
+- Priority/FIFO dispatch with temporary deferral of cases for which no reachable ambulance and hospital bed exist.
+- Two-leg routing via Dijkstra, road closure and travel-time controls, shared simulation clock.
+- Two hospitals with five beds each; beds are reserved at dispatch and may be released after arrival.
+- Emergency cancellation, random fictional cases, response analytics, CSV history export.
+- Browser dashboard with interactive road graph, active route highlights, status cards, theme toggle, and mobile layout.
+
+## Architecture
+
+```text
+main.cpp                 Console menu and initial network
+include/dispatch.hpp     Graph, priority queue, planning and simulation engine
+tests/dispatch_tests.cpp Regression tests
+index.html               Independent JavaScript simulation and dashboard
+CMakeLists.txt           Build and test configuration
+```
+
+For an undirected graph with V vertices and E edges, one heap-based Dijkstra search per candidate emergency takes O((V+E) log V) time; ambulance selection scans A ambulances, and hospital selection scans two hospitals. Deferring unreachable cases can require scanning the pending queue and reinserting deferred cases. The browser uses a simpler array-based Dijkstra implementation appropriate for the eight-node demonstration.
+
+## Console controls
+
+Options 1–11 retain the original functions. New options: 12 updates road travel time; 13 displays hospital capacity and releases a bed; 14 cancels a pending case; 15 prints statistics and exports CSV; 16 generates fictional cases. Option 7 advances the shared clock until the selected trip finishes; other trips may finish along the way. Option 9 runs until no further progress is possible, retaining pending cases.
+
+## Limitations
+
+Road changes affect new trips only. Active route estimates are fixed; there is no live GPS, authentication, persistent database, automatic clinical priority escalation or real patient data. CSV is an export, not a restorable simulation snapshot. The browser's active routes are highlighted rather than animated. The system is for learning and demonstration only.
+
+## Original project documentation
+
+The following section describes the original network and project; use the updated controls and build instructions above when they differ.
+
 # 🚑 Emergency Ambulance Dispatch System
 
 A console-based C++ application that simulates an emergency ambulance dispatch center. It prioritizes incoming emergencies, finds the nearest available ambulance using **Dijkstra's algorithm**, routes it to the patient and then to the nearest hospital, and can simulate a full dispatch cycle over time.
