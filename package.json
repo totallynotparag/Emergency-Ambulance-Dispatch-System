@@ -1,0 +1,10 @@
+{
+  "name": "ambulance-dispatch-dashboard",
+  "private": true,
+  "scripts": {
+    "test": "playwright test tests/dashboard.spec.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.56.1"
+  }
+}
