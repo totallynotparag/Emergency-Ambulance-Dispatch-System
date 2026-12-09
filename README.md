@@ -1,3 +1,19 @@
+[![Live demo](https://img.shields.io/badge/Live-Demo-blue)](https://totallynotparag.github.io/Emergency-Ambulance-Dispatch-System/) [![CI](https://github.com/totallynotparag/Emergency-Ambulance-Dispatch-System/actions/workflows/ci.yml/badge.svg)](https://github.com/totallynotparag/Emergency-Ambulance-Dispatch-System/actions/workflows/ci.yml)
+
+## Experimental backend (development branch)
+
+The Crow API reuses the C++ graph for route queries and stores submitted fictional emergency requests in SQLite. It is not yet connected to the dashboard or the dispatch lifecycle.
+
+```mermaid
+flowchart LR
+  A[Static dashboard] --> B[Local JS simulation]
+  C[API client] --> D[Crow REST API]
+  D --> E[C++ Dijkstra]
+  D --> F[(SQLite requests)]
+```
+
+Build with Docker: `docker build -t dispatch-api .`. Set a randomly generated secret in the environment and run `docker run --rm -p 127.0.0.1:8080:8080 -e DISPATCH_API_TOKEN dispatch-api`. The API requires a bearer token for route and emergency endpoints; it does not implement user accounts or roles. Use only fictional data. Remote hosting requires TLS and further security work. The database is ephemeral unless a persistent volume is configured.
+
 # Smart Emergency Ambulance Dispatch System
 
 An educational C++17 dispatch simulation with a standalone, responsive browser dashboard. **Not a real emergency dispatch or clinical triage system.**
