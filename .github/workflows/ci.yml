@@ -1,4 +1,4 @@
-name: C++ build and tests
+name: Dispatch tests
 on: [push, pull_request]
 permissions:
   contents: read
@@ -12,11 +12,16 @@ jobs:
       - run: ctest --test-dir build --output-on-failure
   browser:
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npm install
-      - run: npx playwright install --with-deps chromium
-      - run: npm test
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      - run: npm test -- --browser=${{ matrix.engine }}
