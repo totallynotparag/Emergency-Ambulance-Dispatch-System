@@ -4,9 +4,39 @@ An educational C++17 dispatch simulation with a standalone, responsive browser d
 
 ## Quick start
 
-- Browser: open `index.html` locally; no backend or login required. The browser and C++ simulations are independent implementations with separate in-memory state.
-- Console: `g++ -std=c++17 main.cpp -o ambulance_dispatch` then `./ambulance_dispatch`.
-- Build and test: `cmake -S . -B build && cmake --build build && ctest --test-dir build --output-on-failure`.
+- Open `index.html` locally with `style.css` and `script.js` in the same directory. No installation or login is needed.
+- The dashboard saves the simulation and theme in browser storage when available. The C++ console runs independently and starts fresh each time.
+- Build the console and run its tests with CMake 3.15+ and a C++17 compiler. On Windows with MinGW, the CMake build embeds an application manifest so the executables can run as a standard user.
+
+```sh
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Debug
+cmake --build build --config Debug
+cd build
+ctest -C Debug --output-on-failure
+```
+
+## Try a dispatch
+
+1. Start a fresh simulation with the default roads. Choose **Market** and **Critical**, then **Add emergency**. The queue previews unit 101 and a four-minute response.
+2. Select **Dispatch next**. The route goes from Hospital to Market to City Hospital, reserving one bed. The animation previews the route. Only the controls advance the clock.
+3. Select **Advance time**. At minute 7, the trip is complete and the bed is occupied. **Release bed** makes it available again.
+4. Select **Generate 5** and **Run simulation** to process all feasible cases. If cases remain, check their queue messages for road closures or bed shortages.
+
+Use the map or road selector to change the network. Keyboard users can focus a road and press Enter or Space to toggle its closure. Times are in simulated minutes. Equal priorities are handled in arrival order, with temporarily unreachable cases keeping their place.
+
+**Export CSV** downloads dispatched cases. The `wait` column measures queue time, `response` covers travel to the patient, and `trip` covers both travel legs. The report-to-patient average includes waiting time and counts completed cases only.
+
+## Browser tests
+
+With Node.js 22 installed, run these commands from the project root.
+
+```sh
+npm ci
+npx playwright install chromium firefox webkit
+npm run test:all
+```
+
+Use `npm test` for Chromium alone. Playwright opens the local page in a fresh context for each test. The scenarios include keyboard and phone layouts, route changes, priority and queue order, hospital capacity, simultaneous arrivals, reload recovery, reset, and CSV contents.
 
 ## Features
 
@@ -22,7 +52,10 @@ An educational C++17 dispatch simulation with a standalone, responsive browser d
 main.cpp                 Console menu and initial network
 include/dispatch.hpp     Graph, priority queue, planning and simulation engine
 tests/dispatch_tests.cpp Regression tests
-index.html               Independent JavaScript simulation and dashboard
+index.html               Dashboard markup and city map
+script.js                Browser planner, saved state, rendering and controls
+style.css                Responsive layouts and themes
+tests/dashboard.spec.js  Playwright browser scenarios
 CMakeLists.txt           Build and test configuration
 ```
 
@@ -34,7 +67,7 @@ Options 1–11 retain the original functions. New options: 12 updates road trave
 
 ## Limitations
 
-Road changes affect new trips only. Active route estimates are fixed; there is no live GPS, authentication, persistent database, automatic clinical priority escalation or real patient data. CSV is an export, not a restorable simulation snapshot. The browser's active routes are highlighted rather than animated. The system is for learning and demonstration only.
+Road changes affect future trips only. Active routes keep their original estimates. Browser storage is local to the current browser and page origin. Private browsing or blocked storage can prevent saves. A warning appears if a save cannot be loaded or written. CSV exports cannot restore a simulation. There is no live GPS, authentication, shared database or connection to emergency services. Use fictional data only.
 
 ## Original project documentation
 
@@ -104,7 +137,7 @@ Ambulances start at: **101** → Hospital, **102** → College, **103** → Airp
 
 ### Prerequisites
 
-- A C++ compiler with C++11 support or later (g++, clang++, or MSVC)
+- A C++ compiler with C++17 support or later (g++, clang++, or MSVC)
 
 ### Build & Run
 
@@ -118,7 +151,7 @@ g++ -std=c++17 -o ambulance_dispatch main.cpp
 
 # Run
 ./ambulance_dispatch          # Linux / macOS
-ambulance_dispatch.exe        # Windows
+# Windows users can run the CMake build described above.
 ```
 
 ---
@@ -152,11 +185,8 @@ ambulance_dispatch.exe        # Windows
 ## 🔮 Future Improvements
 
 - Load the city map, ambulances and emergencies from a configuration file
-- Add more ambulance types and hospital capacity limits
-- Persist emergency history to a file or database
-- Add a graphical or web-based map interface
-- Real-time traffic weights on roads
-- Unit tests for the routing and queue logic
+- Add more ambulance types and configurable hospital capacity
+- Import and export complete fictional simulation scenarios
 
 ---
 

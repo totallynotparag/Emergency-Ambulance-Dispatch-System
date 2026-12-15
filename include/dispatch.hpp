@@ -93,6 +93,7 @@ public:
     // Block or reopen an existing road. Roads are undirected.
     enum class RoadChange { Missing, Opened, Blocked };
     RoadChange toggleRoad(int from, int to) {
+        if (from < 0 || from >= vertices || to < 0 || to >= vertices) return RoadChange::Missing;
         bool exists = false;
         for (const auto &edge : adj[from]) {
             if (edge.first == to) { exists = true; break; }

@@ -2,3 +2,6 @@
 /ambulance_dispatch
 /ambulance_dispatch.exe
 /dispatch_history.csv
+/node_modules/
+/test-results/
+/playwright-report/

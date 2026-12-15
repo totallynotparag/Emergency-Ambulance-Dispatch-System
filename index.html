@@ -1,11 +1,123 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dispatch | Emergency simulation</title>
-<link rel="stylesheet" href="style.css"></head><body><header><div><small>EDUCATIONAL SIMULATION · NOT FOR LIVE DISPATCH</small><h1>Emergency dispatch control</h1></div><button id="theme">Toggle theme</button></header><main>
-<div class="stats" id="stats"></div><div class="grid">
-<section class="panel wide"><h2>City network · click a road to block or reopen</h2><svg id="map" viewBox="0 0 760 350" role="img" aria-label="Simulated road network"></svg><p class="muted">Green routes are active trips. Dashed red roads are closed. Ambulance animation previews the planned route; simulated time advances using the controls.</p></section>
-<section class="panel"><h2>Report an emergency</h2><label>Location <select id="loc"></select></label><label>Priority <select id="pri"><option value="1">Critical</option><option value="2">Serious</option><option value="3">Normal</option></select></label><button class="primary" id="add">Add emergency</button><button id="sample">Generate 5 cases</button><h2 style="margin-top:22px">Simulation controls</h2><button id="dispatch">Dispatch next</button><button id="advance">Advance time</button><button id="run">Run simulation</button><p id="message" role="status"></p></section>
-<section class="panel"><h2>Ambulances</h2><div id="fleet"></div><h2>Hospital capacity</h2><div id="hospitals"></div></section>
-<section class="panel"><h2>Road management</h2><label>Road <select id="road"></select></label><label>Travel time (minutes) <input type="number" id="minutes" min="1" max="10000" value="5"></label><button id="traffic">Update travel time</button><button id="toggle">Block / reopen</button><h2 style="margin-top:20px">Pending emergencies</h2><div id="queue"></div></section>
-<section class="panel"><h2>Performance</h2><div id="analytics"></div><button id="export">Export CSV</button><button id="reset">Reset simulation</button></section>
-<section class="panel wide"><h2>Emergency history</h2><div class="scroll"><table><thead><tr><th>ID</th><th>Location</th><th>Priority</th><th>Ambulance</th><th>Hospital</th><th>Status</th><th>Wait / response / trip (min)</th></tr></thead><tbody id="history"></tbody></table></div></section></div></main>
-<script src="script.js"></script></body></html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dispatch control · Ambulance simulator</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="script.js"></script>
+</head>
+<body>
+  <header>
+    <div class="wrap bar">
+      <div class="brand">
+        <span class="logo" data-icon="ambulance"></span>
+        <div><h1>Dispatch control</h1><small>Educational simulation only</small></div>
+      </div>
+      <div class="actions">
+        <button id="reset" data-icon="reset" aria-label="Reset simulation">Reset<span class="long"> simulation</span></button>
+        <button id="theme" aria-label="Switch to light theme" data-icon="sun"></button>
+      </div>
+    </div>
+  </header>
+  <main class="wrap">
+    <noscript>This simulation needs JavaScript to run.</noscript>
+    <p id="storage-warning" role="alert" hidden></p>
+    <div id="stats" aria-label="Simulation totals"></div>
+    <div class="workspace">
+      <section class="panel network">
+        <div class="bar">
+          <h2 data-icon="map">City network</h2>
+          <div class="legend"><span>Open</span><span>Active</span><span>Closed</span></div>
+        </div>
+        <div class="map-frame">
+          <svg id="map" viewBox="0 0 800 400" role="group" aria-label="City roads. Press a road to close or reopen it.">
+            <defs>
+              <pattern id="blocks" width="124" height="96" patternUnits="userSpaceOnUse" patternTransform="rotate(-19)">
+                <path d="M0 0H124V96H0Z M54 0V96 M0 42H124 M88 42V96 M0 70H54" fill="none" stroke="#26364a" stroke-width="3"/>
+                <path d="M8 8H46V34H8Z M62 8H116V34H62Z M96 50H116V88H96Z" fill="#1a293c"/>
+              </pattern>
+            </defs>
+            <g id="backdrop" aria-hidden="true">
+              <rect width="800" height="400" fill="url(#blocks)"/>
+              <path d="M-20 320L115 253L437 251L817 110M142 -10L219 170L340 242L432 420M616 -10L580 120L624 246L823 366"
+                    stroke="#2c3d52" stroke-width="6" fill="none"/>
+              <path d="M-30 130L60 102L92 159L-20 214ZM720 325L777 278L830 292V410H736Z M238 12L322 -13L326 36L261 53Z" fill="#1d393b" opacity=".78"/>
+              <path id="river" d="M504 -30C480 64 589 101 490 160S293 270 265 425" fill="none" stroke="#1b4059" stroke-width="29"/>
+              <path d="M760 30L752 53L760 48L768 53Z" fill="#acc3d7"/>
+              <text x="760" y="69" fill="#acc3d7" font-size="12">N</text>
+            </g>
+            <g id="roads"></g>
+            <g id="places" aria-hidden="true"></g>
+            <g id="units" aria-hidden="true"></g>
+          </svg>
+        </div>
+        <div class="map-note">Select a road to close or reopen it for future trips. Times are in minutes.
+          <span id="preview-note" hidden>Unit labels stay at their starting points until you advance time.</span>
+        </div>
+        <div class="editor">
+          <label>Road <select id="road"></select></label>
+          <label>Minutes <input type="number" id="minutes" min="1" max="10000" step="1"></label>
+          <button id="traffic">Update time</button>
+          <button id="toggle"></button>
+        </div>
+        <p id="road-message" role="status"></p>
+      </section>
+
+      <section class="panel console">
+        <h2 data-icon="plus">Report emergency</h2>
+        <div class="fields">
+          <label>Location <select id="loc"></select></label>
+          <label>Priority
+            <select id="pri">
+              <option value="1">Critical</option>
+              <option value="2">Serious</option>
+              <option value="3">Normal</option>
+            </select>
+          </label>
+        </div>
+        <div class="pair">
+          <button class="primary" id="add" data-icon="plus">Add emergency</button>
+          <button id="sample" data-icon="dice">Generate 5</button>
+        </div>
+        <hr>
+        <h2 data-icon="sliders">Simulation controls</h2>
+        <div class="pair">
+          <button id="dispatch" data-icon="send">Dispatch next</button>
+          <button id="advance" data-icon="skip">Advance time</button>
+        </div>
+        <button id="run" data-icon="play">Run simulation</button>
+        <p id="message" role="status"></p>
+        <hr>
+        <div class="bar">
+          <h2 data-icon="queue">Pending cases</h2>
+          <span id="queue-count" class="badge"></span>
+        </div>
+        <div id="queue"></div>
+      </section>
+    </div>
+    <div class="resources">
+      <section class="panel"><h2 data-icon="ambulance">Ambulance fleet</h2><div id="fleet"></div></section>
+      <section class="panel"><h2 data-icon="hospital">Hospital capacity</h2><div id="hospitals"></div></section>
+      <section class="panel"><h2 data-icon="chart">Performance</h2><div id="analytics"></div></section>
+    </div>
+    <section class="panel">
+      <div class="bar">
+        <h2 data-icon="history">Dispatch history</h2>
+        <button id="export" data-icon="download">Export CSV</button>
+      </div>
+      <div class="scroll" tabindex="0" role="region" aria-label="Dispatch history, times in minutes">
+        <table>
+          <thead><tr>
+            <th>Case</th><th>Location</th><th>Priority</th><th>Unit</th><th>Hospital</th>
+            <th>Status</th><th>Wait (min)</th><th>To patient (min)</th><th>Trip (min)</th>
+          </tr></thead>
+          <tbody id="history"></tbody>
+        </table>
+      </div>
+      <p id="empty-history" class="empty">Dispatched cases will appear here.</p>
+    </section>
+    <footer>Fictional cases only. This simulator cannot contact emergency services or dispatch real ambulances.</footer>
+  </main>
+</body>
+</html>

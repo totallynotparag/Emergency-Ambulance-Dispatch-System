@@ -2,7 +2,8 @@
   "name": "ambulance-dispatch-dashboard",
   "private": true,
   "scripts": {
-    "test": "playwright test tests/dashboard.spec.js"
+    "test": "playwright test tests/dashboard.spec.js",
+    "test:all": "npm test -- --browser=all"
   },
   "devDependencies": {
     "@playwright/test": "1.56.1"
